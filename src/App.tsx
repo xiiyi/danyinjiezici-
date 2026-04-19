@@ -19,13 +19,11 @@ import {
   Sparkles,
   Star
 } from 'lucide-react';
-import { WORD_LIST, WordChallenge, LEVEL_LABELS, LEVEL_DESCRIPTIONS, LEVEL_COLORS, GRADE_MESSAGES } from './constants';
+import { WORD_LIST, WordChallenge, GRADE_MESSAGES } from './constants';
 
 type GameState = 'start' | 'playing' | 'finished';
-type Level = WordChallenge['level'];
 
 const TIMER_SECONDS = 10;
-const WORDS_PER_ROUND = 15;
 
 // Simple sound effects using Web Audio API
 function playSound(type: 'correct' | 'incorrect' | 'tick' | 'finish') {
@@ -94,7 +92,6 @@ function speakCharacter(character: string) {
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('start');
-  const [selectedLevel, setSelectedLevel] = useState<Level | 'all'>('all');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -106,11 +103,8 @@ export default function App() {
   const [showHint, setShowHint] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Filter and shuffle based on level
-  const startGame = (level: Level | 'all') => {
-    setSelectedLevel(level);
-    const pool = level === 'all' ? WORD_LIST : WORD_LIST.filter(w => w.level === level);
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, WORDS_PER_ROUND);
+  const startGame = () => {
+    const shuffled = [...WORD_LIST].sort(() => Math.random() - 0.5);
     setShuffledList(shuffled);
     setCurrentIndex(0);
     setScore(0);
@@ -217,8 +211,6 @@ export default function App() {
   const scorePercent = shuffledList.length > 0 ? Math.round((score / shuffledList.length) * 100) : 0;
   const gradeInfo = GRADE_MESSAGES.find(g => scorePercent >= g.min) || GRADE_MESSAGES[GRADE_MESSAGES.length - 1];
 
-  const levels: (Level | 'all')[] = ['all', 'easy', 'medium', 'hard'];
-
   return (
     <div className="app-container">
       <div className="game-card glass-panel">
@@ -239,34 +231,17 @@ export default function App() {
               <div className="start-text">
                 <h1 className="start-title">汉字易错音<span className="title-highlight">挑战赛</span></h1>
                 <p className="start-description">
-                  挑战 {WORDS_PER_ROUND} 个最容易读错的汉字，看看你能拿多少分！
+                  挑战 {WORD_LIST.length} 个最容易读错的汉字，看看你能拿多少分！
                 </p>
               </div>
 
-              {/* Level selection */}
-              <div className="level-grid">
-                {levels.map(lv => (
-                  <button
-                    key={lv}
-                    onClick={() => startGame(lv)}
-                    className="level-btn"
-                    style={{
-                      '--level-color': lv === 'all' ? '#a78bfa' : LEVEL_COLORS[lv],
-                    } as React.CSSProperties}
-                  >
-                    <span className="level-dot" />
-                    <span className="level-label">
-                      {lv === 'all' ? '全部' : LEVEL_LABELS[lv]}
-                    </span>
-                    <span className="level-desc">
-                      {lv === 'all'
-                        ? '随机混合所有难度'
-                        : LEVEL_DESCRIPTIONS[lv]}
-                    </span>
-                    <Play className="level-play-icon" />
-                  </button>
-                ))}
-              </div>
+              <button
+                onClick={() => startGame()}
+                className="start-play-btn"
+              >
+                <Play className="icon-md" />
+                开始挑战
+              </button>
             </motion.div>
           )}
 
@@ -282,7 +257,7 @@ export default function App() {
               {/* Header */}
               <header className="playing-header">
                 <div className="header-title">
-                  <Sparkles className="icon-sm" style={{ color: LEVEL_COLORS[currentWord.level] }} />
+                  <Sparkles className="icon-sm" style={{ color: '#a78bfa' }} />
                   <span>易错音挑战</span>
                 </div>
                 <div className="header-stats">
@@ -380,11 +355,6 @@ export default function App() {
                       {showHint ? `提示：${currentWord.hint}` : '💡 点击查看组词提示'}
                     </button>
                   )}
-                </div>
-
-                {/* Level badge */}
-                <div className="level-badge" style={{ color: LEVEL_COLORS[currentWord.level] }}>
-                  {LEVEL_LABELS[currentWord.level]}
                 </div>
               </div>
 
